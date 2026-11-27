@@ -214,9 +214,7 @@ $("save").onclick=async()=>{
  const m=$("msg");m.textContent="";
  try{
   const D=build(),buf=D.output("arraybuffer"),name=`Factuur_${$("f_nr").value||"nieuw"}.pdf`;
-  const dl=await claude.use("downloads");
-  if(!dl){D.save(name);m.textContent="PDF aangemaakt.";return;}
-  await dl.save({filename:name,data:buf});m.textContent="PDF opgeslagen ✓";
+  await saveFile(name,buf);m.textContent="PDF opgeslagen ✓";
  }catch(e){m.textContent=e&&e.code==="declined"?"Opslaan geannuleerd.":"Opslaan mislukt: "+(e&&e.message||e);}
 };
 /* ---------- Excel import ---------- */
@@ -228,7 +226,9 @@ function iso(x){
  if(x instanceof Date){const d=new Date(x.getTime()+12*36e5);return d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)+"-"+p2(d.getUTCDate())}
  const s=String(x||"").trim();let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
  if(m)return m[3]+"-"+p2(m[2])+"-"+p2(m[1]);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):""}
-async function saveFile(name,data){const dl=await claude.use("downloads");if(!dl)throw{message:"Downloads not available here"};return dl.save({filename:name,data})}
+async function saveFile(name,data){
+ if(typeof claude!=="undefined"&&claude&&claude.use){const dl=await claude.use("downloads");if(dl)return dl.save({filename:name,data})}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $("tpl").onclick=async()=>{
  const m=$("msg2");
  try{const ws=XLSX.utils.aoa_to_sheet([HDR,["2026RMS004","2026-11-23","2026-12-07","RK Enterprise","Ijsselmeerstraat, 93 B","1024 ML Amsterdam","NL002467335B74","","Aanesome werk week 46",88,30,"Btw verlegd",""],["2026RMS004","2026-11-23","2026-12-07","RK Enterprise","Ijsselmeerstraat, 93 B","1024 ML Amsterdam","NL002467335B74","","Aanesome werk week 47","","","Btw verlegd",2295]]);
